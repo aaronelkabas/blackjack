@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blackjack</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #1a5c2e;
+    background-image: radial-gradient(ellipse at center, #2d7a45 0%, #0f3d1c 100%);
+    font-family: 'Georgia', serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    color: #fff;
+  }
+
+  h1 {
+    font-size: 2.4rem;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: #ffd700;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    margin-bottom: 6px;
+  }
+
+  #chips-display {
+    font-size: 1.1rem;
+    color: #c8f7c5;
+    margin-bottom: 18px;
+    letter-spacing: 1px;
+  }
+
+  #chips-display span {
+    color: #ffd700;
+    font-weight: bold;
+  }
+
+  .table {
+    background: #1e7a42;
+    border: 6px solid #8B6914;
+    border-radius: 180px / 90px;
+    box-shadow: 0 0 60px rgba(0,0,0,0.7), inset 0 0 30px rgba(0,0,0,0.2);
+    width: 100%;
+    max-width: 780px;
+    padding: 30px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .hand-section {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-height: 140px;
+  }
+
+  .hand-label {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: rgba(255,255,255,0.6);
+  }
+
+  .score-badge {
+    background: rgba(0,0,0,0.35);
+    border-radius: 20px;
+    padding: 3px 14px;
+    font-size: 1rem;
+    font-weight: bold;
+    color: #fff;
+    min-width: 40px;
+    text-align: center;
+  }
+
+  .cards-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .card {
+    width: 72px;
+    height: 100px;
+    background: #fff;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    box-shadow: 2px 3px 8px rgba(0,0,0,0.4);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 5px 6px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    position: relative;
+    transition: transform 0.15s;
+    animation: dealCard 0.25s ease-out;
+  }
+
+  @keyframes dealCard {
+    from { transform: scale(0.6) translateY(-20px); opacity: 0; }
+    to   { transform: scale(1) translateY(0);     opacity: 1; }
+  }
+
+  .card.red { color: #d32f2f; }
+  .card.black { color: #1a1a1a; }
+
+  .card .top-left { align-self: flex-start; line-height: 1; }
+  .card .suit-center {
+    font-size: 2rem;
+    text-align: center;
+    line-height: 1;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .card .bottom-right {
+    align-self: flex-end;
+    transform: rotate(180deg);
+    line-height: 1;
+  }
+
+  .card.face-down {
+    background: linear-gradient(135deg, #1a3a8c 25%, #2a50b8 25%, #2a50b8 50%, #1a3a8c 50%, #1a3a8c 75%, #2a50b8 75%);
+    background-size: 14px 14px;
+    border: 3px solid #fff;
+  }
+  .card.face-down .top-left,
+  .card.face-down .suit-center,
+  .card.face-down .bottom-right { display: none; }
+
+  .divider {
+    width: 80%;
+    border: none;
+    border-top: 1px dashed rgba(255,255,255,0.2);
+    margin: 4px 0;
+  }
+
+  #message-area {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #message {
+    font-size: 1.5rem;
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    text-align: center;
+  }
+
+  #message.win  { color: #76ff76; }
+  #message.lose { color: #ff6b6b; }
+  #message.push { color: #ffd700; }
+  #message.info { color: #fff; }
+
+  /* Betting UI */
+  #bet-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 780px;
+    margin-top: 8px;
+  }
+
+  #bet-display {
+    font-size: 1.1rem;
+    color: #c8f7c5;
+    letter-spacing: 1px;
+  }
+
+  #bet-display span {
+    color: #ffd700;
+    font-weight: bold;
+    font-size: 1.3rem;
+  }
+
+  .chip-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .chip {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 4px dashed rgba(255,255,255,0.6);
+    font-weight: bold;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .chip:hover { transform: translateY(-3px) scale(1.08); box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
+  .chip:active { transform: translateY(0) scale(0.97); }
+  .chip[data-val="5"]   { background: radial-gradient(circle, #e53935, #b71c1c); }
+  .chip[data-val="10"]  { background: radial-gradient(circle, #1e88e5, #0d47a1); }
+  .chip[data-val="25"]  { background: radial-gradient(circle, #43a047, #1b5e20); }
+  .chip[data-val="50"]  { background: radial-gradient(circle, #fb8c00, #e65100); }
+  .chip[data-val="100"] { background: radial-gradient(circle, #8e24aa, #4a148c); }
+
+  .action-buttons {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+  }
+
+  button.action {
+    padding: 12px 28px;
+    font-size: 1rem;
+    font-family: 'Georgia', serif;
+    letter-spacing: 1px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: transform 0.1s, box-shadow 0.1s, opacity 0.1s;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+    text-transform: uppercase;
+  }
+
+  button.action:hover { transform: translateY(-2px); box-shadow: 0 5px 14px rgba(0,0,0,0.4); }
+  button.action:active { transform: translateY(0); }
+  button.action:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+  #btn-deal    { background: #ffd700; color: #1a1a1a; }
+  #btn-clear   { background: #e0e0e0; color: #333; }
+  #btn-hit     { background: #43a047; color: #fff; }
+  #btn-stand   { background: #e53935; color: #fff; }
+  #btn-double  { background: #fb8c00; color: #fff; }
+  #btn-new     { background: #ffd700; color: #1a1a1a; }
+
+  #bust-bar {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.45);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: -4px;
+  }
+
+  #game-over-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  #game-over-modal.show { display: flex; }
+
+  .modal-box {
+    background: #1e7a42;
+    border: 4px solid #ffd700;
+    border-radius: 16px;
+    padding: 40px 50px;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(0,0,0,0.8);
+  }
+  .modal-box h2 { font-size: 2rem; color: #ffd700; margin-bottom: 12px; }
+  .modal-box p  { font-size: 1.1rem; color: #c8f7c5; margin-bottom: 24px; }
+  .modal-box button { padding: 12px 36px; font-size: 1rem; background: #ffd700; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-family: 'Georgia', serif; }
+</style>
+</head>
+<body>
+
+<h1>Blackjack</h1>
+<div id="chips-display">Chips: <span id="chips-count">1000</span></div>
+
+<div class="table">
+  <!-- Dealer -->
+  <div class="hand-section">
+    <div class="hand-label">Dealer</div>
+    <div class="score-badge" id="dealer-score">0</div>
+    <div class="cards-row" id="dealer-cards"></div>
+  </div>
+
+  <hr class="divider">
+
+  <div id="message-area">
+    <div id="message" class="info">Place your bet to start</div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Player -->
+  <div class="hand-section">
+    <div class="cards-row" id="player-cards"></div>
+    <div class="score-badge" id="player-score">0</div>
+    <div class="hand-label">You</div>
+  </div>
+</div>
+
+<!-- Bet & Action controls -->
+<div id="bet-section">
+  <div id="bet-display">Current Bet: <span id="bet-amount">0</span></div>
+
+  <div class="chip-buttons" id="chip-buttons">
+    <button class="chip" data-val="5">$5</button>
+    <button class="chip" data-val="10">$10</button>
+    <button class="chip" data-val="25">$25</button>
+    <button class="chip" data-val="50">$50</button>
+    <button class="chip" data-val="100">$100</button>
+  </div>
+
+  <div class="action-buttons">
+    <button class="action" id="btn-clear">Clear Bet</button>
+    <button class="action" id="btn-deal">Deal</button>
+    <button class="action" id="btn-hit"    style="display:none">Hit</button>
+    <button class="action" id="btn-stand"  style="display:none">Stand</button>
+    <button class="action" id="btn-double" style="display:none">Double</button>
+    <button class="action" id="btn-new"    style="display:none">New Round</button>
+  </div>
+  <div id="bust-bar"></div>
+</div>
+
+<div id="game-over-modal">
+  <div class="modal-box">
+    <h2>Out of Chips!</h2>
+    <p>You've run out of money. Better luck next time!</p>
+    <button onclick="resetGame()">Play Again</button>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const SUITS  = ['♠','♥','♦','♣'];
+const VALUES = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+let deck = [];
+let playerHand = [], dealerHand = [];
+let chips = 1000, bet = 0;
+let phase = 'bet'; // bet | play | over
+
+// ── DOM refs ───────────────────────────────────────────────────────────────
+const $chips      = document.getElementById('chips-count');
+const $betAmt     = document.getElementById('bet-amount');
+const $msg        = document.getElementById('message');
+const $pCards     = document.getElementById('player-cards');
+const $dCards     = document.getElementById('dealer-cards');
+const $pScore     = document.getElementById('player-score');
+const $dScore     = document.getElementById('dealer-score');
+const $chipBtns   = document.getElementById('chip-buttons');
+const $bustBar    = document.getElementById('bust-bar');
+
+const btnDeal   = document.getElementById('btn-deal');
+const btnClear  = document.getElementById('btn-clear');
+const btnHit    = document.getElementById('btn-hit');
+const btnStand  = document.getElementById('btn-stand');
+const btnDouble = document.getElementById('btn-double');
+const btnNew    = document.getElementById('btn-new');
+
+// ── Deck helpers ───────────────────────────────────────────────────────────
+function buildDeck(numDecks = 6) {
+  const d = [];
+  for (let n = 0; n < numDecks; n++)
+    for (const s of SUITS)
+      for (const v of VALUES)
+        d.push({ suit: s, value: v });
+  return d;
+}
+
+function shuffle(d) {
+  for (let i = d.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [d[i], d[j]] = [d[j], d[i]];
+  }
+}
+
+function drawCard() {
+  if (deck.length < 15) { deck = buildDeck(); shuffle(deck); }
+  return deck.pop();
+}
+
+// ── Score helpers ──────────────────────────────────────────────────────────
+function cardPoints(card) {
+  if (card.value === 'A') return 11;
+  if (['J','Q','K'].includes(card.value)) return 10;
+  return parseInt(card.value);
+}
+
+function handScore(hand) {
+  let score = 0, aces = 0;
+  for (const c of hand) {
+    score += cardPoints(c);
+    if (c.value === 'A') aces++;
+  }
+  while (score > 21 && aces > 0) { score -= 10; aces--; }
+  return score;
+}
+
+function isSoft(hand) {
+  let score = 0, aces = 0;
+  for (const c of hand) { score += cardPoints(c); if (c.value === 'A') aces++; }
+  return aces > 0 && score <= 21;
+}
+
+function isBlackjack(hand) {
+  return hand.length === 2 && handScore(hand) === 21;
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function isRed(suit) { return suit === '♥' || suit === '♦'; }
+
+function renderCard(card, faceDown = false) {
+  const el = document.createElement('div');
+  el.className = 'card' + (faceDown ? ' face-down' : (isRed(card.suit) ? ' red' : ' black'));
+
+  if (!faceDown) {
+    el.innerHTML = `
+      <div class="top-left">${card.value}<br>${card.suit}</div>
+      <div class="suit-center">${card.suit}</div>
+      <div class="bottom-right">${card.value}<br>${card.suit}</div>`;
+  }
+  return el;
+}
+
+function renderHands(hideDealer = false) {
+  $pCards.innerHTML = '';
+  $dCards.innerHTML = '';
+
+  for (const c of playerHand) $pCards.appendChild(renderCard(c));
+
+  dealerHand.forEach((c, i) => {
+    $dCards.appendChild(renderCard(c, hideDealer && i === 1));
+  });
+
+  const ps = handScore(playerHand);
+  $pScore.textContent = ps || '';
+  $dScore.textContent = hideDealer
+    ? (dealerHand.length ? cardPoints(dealerHand[0]) : '')
+    : (handScore(dealerHand) || '');
+}
+
+function updateChipDisplay() {
+  $chips.textContent = chips;
+  $betAmt.textContent = bet;
+}
+
+// ── UI phases ──────────────────────────────────────────────────────────────
+function showBetUI() {
+  phase = 'bet';
+  $chipBtns.style.display = 'flex';
+  btnDeal.style.display   = '';
+  btnClear.style.display  = '';
+  btnHit.style.display    = 'none';
+  btnStand.style.display  = 'none';
+  btnDouble.style.display = 'none';
+  btnNew.style.display    = 'none';
+  $bustBar.textContent    = '';
+}
+
+function showPlayUI() {
+  phase = 'play';
+  $chipBtns.style.display = 'none';
+  btnDeal.style.display   = 'none';
+  btnClear.style.display  = 'none';
+  btnHit.style.display    = '';
+  btnStand.style.display  = '';
+  btnDouble.style.display = chips >= bet ? '' : 'none';
+  btnNew.style.display    = 'none';
+}
+
+function showResultUI() {
+  phase = 'over';
+  $chipBtns.style.display = 'none';
+  btnDeal.style.display   = 'none';
+  btnClear.style.display  = 'none';
+  btnHit.style.display    = 'none';
+  btnStand.style.display  = 'none';
+  btnDouble.style.display = 'none';
+  btnNew.style.display    = '';
+}
+
+function setMessage(text, cls = 'info') {
+  $msg.textContent = text;
+  $msg.className = cls;
+}
+
+// ── Game logic ─────────────────────────────────────────────────────────────
+function startDeal() {
+  if (bet === 0) { setMessage('Place a bet first!', 'info'); return; }
+
+  playerHand = [drawCard(), drawCard()];
+  dealerHand = [drawCard(), drawCard()];
+
+  showPlayUI();
+  renderHands(true);
+  setMessage('', 'info');
+  $bustBar.textContent = '';
+
+  // Check for player blackjack
+  if (isBlackjack(playerHand)) {
+    // Reveal dealer; check for dealer BJ too
+    renderHands(false);
+    if (isBlackjack(dealerHand)) {
+      resolve('push');
+    } else {
+      const winAmt = Math.floor(bet * 1.5);
+      chips += bet + winAmt;
+      setMessage(`Blackjack! +$${winAmt}`, 'win');
+      updateChipDisplay();
+      showResultUI();
+    }
+    return;
+  }
+
+  // Offer double-down only if chips allow
+  btnDouble.style.display = chips >= bet ? '' : 'none';
+}
+
+function hit() {
+  playerHand.push(drawCard());
+  renderHands(true);
+  btnDouble.style.display = 'none'; // no double after first hit
+
+  const score = handScore(playerHand);
+  if (score > 21) {
+    renderHands(false);
+    resolve('bust');
+  } else if (score === 21) {
+    stand();
+  }
+}
+
+function stand() {
+  // Dealer reveals and plays
+  renderHands(false);
+  runDealer();
+}
+
+function doubleDown() {
+  chips -= bet;
+  bet   *= 2;
+  updateChipDisplay();
+  playerHand.push(drawCard());
+  renderHands(true);
+
+  const score = handScore(playerHand);
+  if (score > 21) {
+    renderHands(false);
+    resolve('bust');
+  } else {
+    renderHands(false);
+    runDealer();
+  }
+}
+
+function runDealer() {
+  while (handScore(dealerHand) < 17 ||
+         (handScore(dealerHand) === 17 && isSoft(dealerHand))) {
+    dealerHand.push(drawCard());
+  }
+  renderHands(false);
+
+  const ps = handScore(playerHand);
+  const ds = handScore(dealerHand);
+
+  if (ds > 21)                  resolve('dealerbust');
+  else if (ps > ds)             resolve('win');
+  else if (ds > ps)             resolve('lose');
+  else                          resolve('push');
+}
+
+function resolve(outcome) {
+  const ps = handScore(playerHand);
+  const ds = handScore(dealerHand);
+
+  switch (outcome) {
+    case 'bust':
+      setMessage(`Bust! You lose $${bet}`, 'lose');
+      break;
+    case 'dealerbust':
+      chips += bet * 2;
+      setMessage(`Dealer busts! You win $${bet}`, 'win');
+      break;
+    case 'win':
+      chips += bet * 2;
+      setMessage(`You win $${bet}!`, 'win');
+      break;
+    case 'lose':
+      setMessage(`Dealer wins. You lose $${bet}`, 'lose');
+      break;
+    case 'push':
+      chips += bet;
+      setMessage('Push — bet returned', 'push');
+      break;
+  }
+
+  updateChipDisplay();
+  showResultUI();
+
+  if (chips <= 0) {
+    setTimeout(() => document.getElementById('game-over-modal').classList.add('show'), 800);
+  }
+}
+
+function newRound() {
+  bet = 0;
+  playerHand = [];
+  dealerHand = [];
+  $pCards.innerHTML = '';
+  $dCards.innerHTML = '';
+  $pScore.textContent = '';
+  $dScore.textContent = '';
+  updateChipDisplay();
+  setMessage('Place your bet to start', 'info');
+  showBetUI();
+}
+
+function resetGame() {
+  chips = 1000;
+  document.getElementById('game-over-modal').classList.remove('show');
+  newRound();
+}
+
+// ── Chip betting ───────────────────────────────────────────────────────────
+document.querySelectorAll('.chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (phase !== 'bet') return;
+    const val = parseInt(btn.dataset.val);
+    if (val > chips) { setMessage("Not enough chips!", 'lose'); return; }
+    if (bet + val > chips) { setMessage("Not enough chips!", 'lose'); return; }
+    bet   += val;
+    chips -= val;
+    updateChipDisplay();
+    setMessage('', 'info');
+  });
+});
+
+btnClear.addEventListener('click', () => {
+  if (phase !== 'bet') return;
+  chips += bet;
+  bet = 0;
+  updateChipDisplay();
+  setMessage('Place your bet to start', 'info');
+});
+
+// ── Button wiring ──────────────────────────────────────────────────────────
+btnDeal  .addEventListener('click', startDeal);
+btnHit   .addEventListener('click', hit);
+btnStand .addEventListener('click', stand);
+btnDouble.addEventListener('click', doubleDown);
+btnNew   .addEventListener('click', newRound);
+
+// ── Init ───────────────────────────────────────────────────────────────────
+deck = buildDeck();
+shuffle(deck);
+updateChipDisplay();
+showBetUI();
+</script>
+</body>
+</html>
